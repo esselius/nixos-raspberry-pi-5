@@ -154,7 +154,8 @@ flowchart LR
   the Raspberry Pi maintainer's U-Boot 2027.01 merge, but not yet in upstream
   `master` or `next`; its board-env change adds NVMe to `boot_targets` rather
   than deleting it. The sandbox test is not in that merge. These patches are
-  carried in `pkgs/uboot-nvme/`; see its README for provenance and status.
+  grouped by merge status in `pkgs/uboot-nvme/`; see its README for provenance
+  and status.
 
 ### Design decisions
 
@@ -625,8 +626,9 @@ out of disko's destroy stage as well.
    test, NVMe defconfig) plus a follow-up that deletes `boot_targets` from
    `rpi.env`. As of 2026-12-06, the core fix and NVMe config are in the
    Raspberry Pi maintainer's U-Boot 2027.01 merge, but not in upstream
-   `master` or `next`; the sandbox test is absent from that merge. Upstream's
-   related board-env change adds `nvme` after MMC and USB instead of deleting
+   `master`, `next`, or `v2027.01-rc1` through `rc3`; the sandbox test is
+   absent from that merge. Upstream's related board-env change adds `nvme`
+   after MMC and USB instead of deleting
    `boot_targets`. Keep the patches on the pinned build; details and links are
    in `pkgs/uboot-nvme/README.md`. `packages.aarch64-linux.uboot-nvme` exposes
    the build.

@@ -1,8 +1,16 @@
 # U-Boot Raspberry Pi 5 NVMe patches
 
 `default.nix` builds U-Boot 2026.10 from the `nixpkgs-uboot` pin with the
-patches in this directory. `torsten/` is Torsten Duwe's upstream series; the
-file at the top level is a local follow-up. Provenance for each is below.
+patches in this directory, in their original application order:
+
+- `rpi-maintainer-2027.01/` contains the DMA fix and NVMe config patches,
+  whose changes are in the Raspberry Pi maintainer merge for U-Boot 2027.01.
+- `not-in-rpi-maintainer-merge/` contains the sandbox test and the local
+  boot-targets removal, neither of which is in that merge.
+
+The patches in the first directory come from Torsten Duwe's original series;
+they are not cherry-picked commit files. As of 2026-12-06, neither of those
+changes is in the released U-Boot tags `v2027.01-rc1` through `v2027.01-rc3`.
 
 These patches enable NVMe boot on the Raspberry Pi 5 with U-Boot 2026.10. They
 are a temporary bridge until the fixes reach the U-Boot release used by the
@@ -10,7 +18,7 @@ pinned nixpkgs. Do not present them as original work.
 
 Upstream status, as of 2026-12-06:
 
-- `torsten/0001-core-skip-parent-device-nodes.patch` — Torsten Duwe's
+- `rpi-maintainer-2027.01/0001-core-skip-parent-device-nodes.patch` — Torsten Duwe's
   `[PATCH 1/8] core: skip parent device nodes without a DT reference when
   looking for dma-ranges` from “Almost complete Raspberry Pi 5 support”
   (Patchwork series 525225, 2026-09-25). The approach carries
@@ -19,13 +27,13 @@ Upstream status, as of 2026-12-06:
   and is included in the Raspberry Pi maintainer merge for U-Boot 2027.01,
   [a72b942](https://github.com/u-boot/u-boot/commit/a72b942535eac8929a9dfc20ec92f1d06ec9ee54).
   It is not yet in upstream `master` or `next`.
-- `torsten/0002-test-dma-ranges-ut.patch` — the sandbox test from the same
+- `not-in-rpi-maintainer-merge/0002-test-dma-ranges-ut.patch` — the sandbox test from the same
   series (patch 2/8). This test is not included in that maintainer merge.
-- `torsten/0003-configs-enable-nvme.patch` — `rpi_arm64_defconfig` changes from
+- `rpi-maintainer-2027.01/0003-configs-enable-nvme.patch` — `rpi_arm64_defconfig` changes from
   the same series (patch 3/8): `CONFIG_NVME_PCI=y` and `nvme scan` in
   `CONFIG_PREBOOT`. These changes are also in the Raspberry Pi maintainer
   merge, but not yet in upstream `master` or `next`.
-- `0003-rpi-env-drop-boot-targets.patch` — follow-up by Peter Esselius:
+- `not-in-rpi-maintainer-merge/0003-rpi-env-drop-boot-targets.patch` — follow-up by Peter Esselius:
   delete `boot_targets` from `board/raspberrypi/rpi/rpi.env` so bootstd uses
   its standard bootdev priority order. Upstream instead has a related change,
   [cf6425a](https://github.com/u-boot/u-boot/commit/cf6425a834002274967b083a900d43fc31dde36a),

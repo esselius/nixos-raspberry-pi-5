@@ -7,9 +7,9 @@
 { ubootRaspberryPiAarch64 }:
 ubootRaspberryPiAarch64.override {
   extraPatches = [
-    ./torsten/0001-core-skip-parent-device-nodes.patch
-    ./torsten/0002-test-dma-ranges-ut.patch
-    ./torsten/0003-configs-enable-nvme.patch
-    ./0003-rpi-env-drop-boot-targets.patch
+    ./rpi-maintainer-2027.01/0001-core-skip-parent-device-nodes.patch
+    ./not-in-rpi-maintainer-merge/0002-test-dma-ranges-ut.patch
+    ./rpi-maintainer-2027.01/0003-configs-enable-nvme.patch
+    ./not-in-rpi-maintainer-merge/0003-rpi-env-drop-boot-targets.patch
   ];
 }
