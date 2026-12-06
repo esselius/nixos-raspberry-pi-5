@@ -33,8 +33,8 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
   `boot.initrd.systemd.enable`, which `pi5.impermanence` uses. Drop the patches
   and the extra input when U-Boot ships them.
 - **`/boot` stays ext4 (or FAT) and legacy-BIOS-bootable**, never on the btrfs
-  root. The disko priorities (`firmware=100`, `boot=200`, `root=9001`) and the
-  `boot_targets`-removal U-Boot shape were found empirically.
+  root. The disko priorities (`firmware=100`, `boot=200`, `root=9001`) were
+  found empirically. U-Boot keeps MMC ahead of NVMe for SD recovery.
 - **The vendor `linux-rpi` kernel stays.** Mainline plus the vendor DTBs broke
   RP1 (USB + Ethernet) with `-22`/EINVAL; test RP1 on hardware before changing
   it.
@@ -88,5 +88,5 @@ NVMe-only system; use an aarch64-linux builder:
 
 ```bash
 nix build .#images.<name>                     # in the consuming flake
-nix build .#checks.aarch64-linux.uboot-nvme   # NVMe preboot present, boot_targets= absent
+nix build .#checks.aarch64-linux.uboot-nvme   # NVMe preboot and boot_targets present
 ```
