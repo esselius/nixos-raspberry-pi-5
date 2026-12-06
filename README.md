@@ -150,8 +150,11 @@ flowchart LR
 - **No U-Boot fork, but a temporary patch set for NVMe-only boot.** The SD path
   uses stock nixpkgs + `nixos-hardware` firmware staging. The NVMe path needs
   U-Boot 2026.10 with Torsten Duwe's DMA-ranges parent-walk fix and NVMe
-  config, plus a `boot_targets` follow-up. Those patches are carried in
-  `pkgs/uboot-nvme/` and are expected to be dropped once U-Boot ships them.
+  config, plus a `boot_targets` follow-up. The core fix and NVMe changes are in
+  the Raspberry Pi maintainer's U-Boot 2027.01 merge, but not yet in upstream
+  `master` or `next`; its board-env change adds NVMe to `boot_targets` rather
+  than deleting it. The sandbox test is not in that merge. These patches are
+  carried in `pkgs/uboot-nvme/`; see its README for provenance and status.
 
 ### Design decisions
 
@@ -620,9 +623,13 @@ out of disko's destroy stage as well.
 1. **U-Boot 2026.10 is required.** The flake pins a separate `nixpkgs-uboot`
    input and applies Torsten Duwe's series (DMA-ranges parent walk, sandbox
    test, NVMe defconfig) plus a follow-up that deletes `boot_targets` from
-   `rpi.env`. The core driver fix is not in U-Boot `master`/`next` as of
-   2026-10-31. The patches and provenance are in `pkgs/uboot-nvme/README.md`;
-   `packages.aarch64-linux.uboot-nvme` exposes the build.
+   `rpi.env`. As of 2026-12-06, the core fix and NVMe config are in the
+   Raspberry Pi maintainer's U-Boot 2027.01 merge, but not in upstream
+   `master` or `next`; the sandbox test is absent from that merge. Upstream's
+   related board-env change adds `nvme` after MMC and USB instead of deleting
+   `boot_targets`. Keep the patches on the pinned build; details and links are
+   in `pkgs/uboot-nvme/README.md`. `packages.aarch64-linux.uboot-nvme` exposes
+   the build.
 2. **The EEPROM is declarative, and the installer has to carry it.** The
    installed `nvme-boot` host declares `BOOT_ORDER=0xf416` (NVMe → SD → USB →
    restart) and `PCIE_PROBE=1` through `pi5.eeprom`, but it cannot boot the first
@@ -636,12 +643,12 @@ out of disko's destroy stage as well.
 4. **`/boot` is ext4 and legacy-BIOS-bootable.** U-Boot's extlinux bootflow reads
    ext4, and the GPT attribute bit 2 marks the partition bootable. Do not put
    `/boot` on btrfs.
-5. **U-Boot scans MMC before NVMe.** The v2 follow-up drops `boot_targets`, so
-   bootstd uses its standard priority order (mmc → nvme → usb → net). That is why
-   an inserted installer SD still wins for recovery. Remove the SD for normal
-   NVMe-only boots; if you want NVMe to win even with a bootable SD inserted, use
-   the older `boot_targets=nvme mmc ...` shape and accept that the SD installer
-   no longer takes precedence.
+5. **U-Boot scans MMC before NVMe.** This repo's v2 follow-up drops
+   `boot_targets`, so bootstd uses its standard priority order
+   (mmc → nvme → usb → net). That is why an inserted installer SD still wins
+   for recovery. Upstream's accepted alternative explicitly adds `nvme` after
+   `mmc usb` in `boot_targets`. Remove the SD for normal NVMe-only boots; if
+   NVMe is ordered before MMC, the SD installer no longer takes precedence.
 6. **No `boot-sd` module in the NVMe-only stack.** The NVMe-only layout declares
    `/boot` and `/boot/firmware` from the NVMe, so `nixos-anywhere` mounts them
    from the target disk. Adding `boot-sd` as well would give disko two `/boot`
@@ -736,11 +743,13 @@ root SSH on the installer are mutually exclusive.
 
 ### Unchecked hardware assumptions
 
-- U-Boot v2026.10's stock `rpi_arm64_defconfig` still lacks NVMe support, and the
-  DMA-ranges parent-walk fix is not in U-Boot `master` or `next` as of
-  2026-10-31. The NVMe-only path therefore carries the patch set in
-  `pkgs/uboot-nvme/` and a secondary `nixpkgs-uboot` pin. Remove both once a U-Boot
-  release includes the fixes.
+- U-Boot v2026.10's stock `rpi_arm64_defconfig` lacks NVMe support. As of
+  2026-12-06, the DMA-ranges fix and NVMe config are in the Raspberry Pi
+  maintainer's U-Boot 2027.01 merge, but not in upstream `master` or `next`;
+  the sandbox test is not in that merge. The NVMe-only path therefore keeps
+  the patch set in `pkgs/uboot-nvme/` and a secondary `nixpkgs-uboot` pin.
+  Remove both once the pinned U-Boot release contains the fixes and compatible
+  boot-order behavior.
 - Some M.2 HATs have NVMe adapter/EEPROM quirks. The 4 GB proof used a non-HAT+
   adapter that needed `PCIE_PROBE=1` and `dtparam=pciex1`; HAT+ carriers may not.
   Validate on your carrier.
