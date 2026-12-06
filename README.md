@@ -150,10 +150,9 @@ flowchart LR
 - **No U-Boot fork, but a temporary patch set for NVMe-only boot.** The SD path
   uses stock nixpkgs + `nixos-hardware` firmware staging. The NVMe path needs
   U-Boot 2026.10 with Torsten Duwe's DMA-ranges parent-walk fix and NVMe
-  config, plus a `boot_targets` follow-up. The core fix and NVMe changes are in
-  the Raspberry Pi maintainer's U-Boot 2027.01 merge, but not yet in upstream
-  `master` or `next`; its board-env change adds NVMe to `boot_targets` rather
-  than deleting it. The sandbox test is not in that merge. These patches are
+  config, plus the upstream `boot_targets` change. These fixes are in the
+  Raspberry Pi maintainer's U-Boot 2027.01 merge, but not yet in upstream
+  `master` or `next`. The sandbox test is not in that merge. These patches are
   grouped by merge status in `pkgs/uboot-nvme/`; see its README for provenance
   and status.
 
@@ -410,8 +409,8 @@ by hand from the booted installer and leave `eeprom.enable` off in the image;
 
 Power off, remove the SD card, and power on. The firmware should report
 `Boot mode: NVME (06)`, then U-Boot boots `nvme#0...part_2` with extlinux. Keep
-the reflashed installer; with the SD inserted, U-Boot's standard boot order
-still scans MMC before NVMe, so the installer boots for recovery. See
+the reflashed installer; with the SD inserted, U-Boot's configured boot order
+scans MMC before NVMe, so the installer boots for recovery. See
 `eeprom/README.md` for the bootloader details and the HAT+ caveat.
 
 Because the NVMe-only stack declares only the NVMe's three partitions, disko and
@@ -623,15 +622,13 @@ out of disko's destroy stage as well.
 
 1. **U-Boot 2026.10 is required.** The flake pins a separate `nixpkgs-uboot`
    input and applies Torsten Duwe's series (DMA-ranges parent walk, sandbox
-   test, NVMe defconfig) plus a follow-up that deletes `boot_targets` from
-   `rpi.env`. As of 2026-12-06, the core fix and NVMe config are in the
+   test, NVMe defconfig) plus the upstream change adding NVMe to
+   `boot_targets` in `rpi.env`. As of 2026-12-06, those three fixes are in the
    Raspberry Pi maintainer's U-Boot 2027.01 merge, but not in upstream
    `master`, `next`, or `v2027.01-rc1` through `rc3`; the sandbox test is
-   absent from that merge. Upstream's related board-env change adds `nvme`
-   after MMC and USB instead of deleting
-   `boot_targets`. Keep the patches on the pinned build; details and links are
-   in `pkgs/uboot-nvme/README.md`. `packages.aarch64-linux.uboot-nvme` exposes
-   the build.
+   absent from that merge. Keep the patches on the pinned build; details and
+   links are in `pkgs/uboot-nvme/README.md`.
+   `packages.aarch64-linux.uboot-nvme` exposes the build.
 2. **The EEPROM is declarative, and the installer has to carry it.** The
    installed `nvme-boot` host declares `BOOT_ORDER=0xf416` (NVMe → SD → USB →
    restart) and `PCIE_PROBE=1` through `pi5.eeprom`, but it cannot boot the first
@@ -645,12 +642,11 @@ out of disko's destroy stage as well.
 4. **`/boot` is ext4 and legacy-BIOS-bootable.** U-Boot's extlinux bootflow reads
    ext4, and the GPT attribute bit 2 marks the partition bootable. Do not put
    `/boot` on btrfs.
-5. **U-Boot scans MMC before NVMe.** This repo's v2 follow-up drops
-   `boot_targets`, so bootstd uses its standard priority order
-   (mmc → nvme → usb → net). That is why an inserted installer SD still wins
-   for recovery. Upstream's accepted alternative explicitly adds `nvme` after
-   `mmc usb` in `boot_targets`. Remove the SD for normal NVMe-only boots; if
-   NVMe is ordered before MMC, the SD installer no longer takes precedence.
+5. **U-Boot scans MMC before NVMe.** The upstream patch sets
+   `boot_targets=mmc usb nvme pxe dhcp`: MMC and USB precede NVMe, and
+   network boot follows it. An inserted installer SD therefore takes
+   precedence for recovery; a bootable USB device also takes precedence over
+   NVMe. Remove the SD for normal NVMe-only boots.
 6. **No `boot-sd` module in the NVMe-only stack.** The NVMe-only layout declares
    `/boot` and `/boot/firmware` from the NVMe, so `nixos-anywhere` mounts them
    from the target disk. Adding `boot-sd` as well would give disko two `/boot`
@@ -793,20 +789,22 @@ strings result/u-boot.bin | grep -E '^boot_targets=|preboot=|U-Boot 2026'
 
 ### Verification status
 
-- `nix flake check` passes on an Apple Silicon macOS host (eval-all, formatting,
-  shellcheck, and the assertion cases). The same checks evaluate for
-  `aarch64-linux`; `checks.aarch64-linux.uboot-nvme` builds and passes there.
+- The previous revision passed `nix flake check` on an Apple Silicon macOS host
+  (eval-all, formatting, shellcheck, and the assertion cases). Its
+  `checks.aarch64-linux.uboot-nvme` also built and passed on aarch64 Linux.
+  The updated U-Boot derivation and check still need to be built.
 - The bootstrap image built from these modules completed through an
   aarch64-linux builder: a 4.26 GiB raw image, 1.41 GiB compressed. The FAT
   partition contains the Pi 5 DTBs, `u-boot.bin`, and a `config.txt` with
   `kernel=u-boot.bin` and `arm_64bit=1`; the ext4 partition contains
   `extlinux.conf` pointing at the vendor `linux-rpi` kernel and initrd (6.18.50
   at extraction time).
-- The patched U-Boot derivation is the same one tested on hardware in
-  `2026-10-30-rpi5-bootloader` (`uboot-rpi_arm64_defconfig-2026.10`, including
-  the DMA-ranges parent walk and the `boot_targets`-removal follow-up).
-  `strings` shows `preboot=pci enum; usb start; nvme scan;` and no
-  `boot_targets=` line.
+- The earlier U-Boot build tested on hardware in `2026-10-30-rpi5-bootloader`
+  used the DMA-ranges parent walk and removed `boot_targets`. The replacement
+  upstream boot-target patch separately records a 4 GB hardware test, but the
+  exact current derivation has not been tested on hardware. Its expected
+  strings include `preboot=pci enum; usb start; nvme scan;` and
+  `boot_targets=mmc usb nvme pxe dhcp`.
 - The EEPROM config is rendered and checked at evaluation time
   (`checks.aarch64-linux.eeprom`), and `modules/eeprom-apply.sh` is
   shellchecked. The flashrom path and the `-2712` package backport have **not**

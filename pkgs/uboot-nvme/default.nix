@@ -10,6 +10,6 @@ ubootRaspberryPiAarch64.override {
     ./rpi-maintainer-2027.01/0001-core-skip-parent-device-nodes.patch
     ./not-in-rpi-maintainer-merge/0002-test-dma-ranges-ut.patch
     ./rpi-maintainer-2027.01/0003-configs-enable-nvme.patch
-    ./not-in-rpi-maintainer-merge/0003-rpi-env-drop-boot-targets.patch
+    ./rpi-maintainer-2027.01/0004-rpi-add-nvme-to-boot-targets.patch
   ];
 }

@@ -45,8 +45,8 @@
 
       perSystem = f: nixpkgs.lib.genAttrs systems (system: f system nixpkgs.legacyPackages.${system});
 
-      # U-Boot 2026.10 with Torsten Duwe's NVMe series and the boot_targets
-      # removal follow-up. The patches and their provenance are documented in
+      # U-Boot 2026.10 with Torsten Duwe's NVMe series and the upstream
+      # boot_targets change. The patches and their provenance are documented in
       # pkgs/uboot-nvme/README.md.
       ubootNvme = nixpkgs-uboot.legacyPackages.aarch64-linux.callPackage ./pkgs/uboot-nvme { };
 
@@ -527,8 +527,8 @@
               ''
                 grep -aq 'preboot=pci enum; usb start; nvme scan;' ${ubootNvme}/u-boot.bin
                 grep -aq 'U-Boot 2026.10' ${ubootNvme}/u-boot.bin
-                if grep -aq '^boot_targets=' ${ubootNvme}/u-boot.bin; then
-                  echo "uboot-nvme: u-boot.bin still sets boot_targets; the v2 patch did not apply" >&2
+                if ! grep -azqxF 'boot_targets=mmc usb nvme pxe dhcp' ${ubootNvme}/u-boot.bin; then
+                  echo "uboot-nvme: u-boot.bin has unexpected boot_targets" >&2
                   exit 1
                 fi
                 touch $out
