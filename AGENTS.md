@@ -12,10 +12,10 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
 
 ## Shape
 
-- `base` (in `flake.nix`) is `hardware` + `storage` + `impermanence`, with no
-  boot medium. `sd-boot` and `nvme-boot` are the two full stacks, named after
-  the boot medium they choose. There is no default boot path. Snapper stays
-  opt-in.
+- `base` (in `flake.nix`) is `hardware` + `storage` + `impermanence` +
+  `timesync`, with no boot medium. `sd-boot` and `nvme-boot` are the two full
+  stacks, named after the boot medium they choose. There is no default boot
+  path. Snapper stays opt-in.
 - The flake wrappers, not the module files, import `nixos-hardware`, `disko`,
   and `impermanence`, so consumers never pass `inputs` through `specialArgs`.
 - `modules/lib/labels.nix` is the only definition of the partition labels and SD
@@ -52,6 +52,12 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
   only (no awk, arrays, or process substitution), and no `neededForBoot` on
   `/boot` or `/boot/firmware`. Each of those was found empirically; see README
   "Root-wipe mechanics".
+- **`pi5.timesync` persists `/var/lib/systemd/timesync`.** The Pi 5 has no RTC
+  and `@root` is reset every boot. Keep `persistClock` and its
+  `pi5.impermanence.extraDirectories` wiring: without it the clock starts from
+  scratch until NTP answers. NixOS already defaults `services.timesyncd.enable`
+  to true outside containers; the module sets it explicitly so the intent does
+  not depend on that default.
 - **The EEPROM apply stays compare-then-apply.** `modules/eeprom-apply.sh` reads
   the running configuration and skips when every declared key already matches.
   On BCM2712 `rpi-eeprom-config --apply` writes the SPI EEPROM immediately via

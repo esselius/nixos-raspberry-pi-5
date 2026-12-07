@@ -56,6 +56,7 @@ btrfs, and the tmpfs root by a btrfs subvolume reset).
 | `modules/raspberry-pi-5.nix` | The two fixes the `nixos-hardware` Pi 5 profile still needs. |
 | `modules/eeprom.nix` | Declarative bootloader EEPROM settings (`pi5.eeprom`) and the service that applies them. |
 | `modules/eeprom-apply.sh` | Compares the declared keys with the running EEPROM; applies only on drift. |
+| `modules/timesync.nix` | systemd-timesyncd, plus the clock file that survives the root reset on a board without an RTC. |
 | `modules/lib/labels.nix` | Partition labels and SD geometry shared by the image and the hosts. |
 | `modules/root-wipe.sh` | The initrd script that resets `@root`. |
 | `pkgs/uboot-nvme/` | Patched U-Boot 2026.10 and the provenance of every patch. |
@@ -76,6 +77,7 @@ exactly one.
 | `nixosModules.hardware` | Pi 5 vendor kernel, firmware staging, U-Boot, EEPROM service, initrd module closure fix. |
 | `nixosModules.storage` | The NVMe btrfs layout. |
 | `nixosModules.impermanence` | Per-boot root reset, persisted paths, optional snapper. |
+| `nixosModules.timesync` | systemd-timesyncd and the persisted clock file; enabled by `base`. |
 | `nixosModules.installer` | The installer image role. Use `lib.mkPi5Installer` instead. |
 | `lib.mkPi5Installer` | Builds an installer `nixosConfiguration` from a few arguments. |
 | `packages.aarch64-linux.uboot-nvme` | The patched U-Boot 2026.10. |
@@ -419,14 +421,15 @@ all on the NVMe; the installer SD is not part of the mount set.
 
 ## Module reference
 
-`base` is `hardware` + `storage` + `impermanence`, and deliberately has no boot
-medium. `sd-boot` and `nvme-boot` are `base` plus one boot module. If you import
-`storage`, `boot-sd`, `boot-nvme`, or `impermanence` individually, also import
-`hardware` for actual hardware support, and make sure the storage modules agree
-on subvolume names and mount points. `boot-nvme` also needs `storage`, because
-it replaces that module's NVMe partition layout. `impermanence` expects a
-mounted persist filesystem, and derives its root device, root subvolume, persist
-path, and snapshot mount from `storage` unless you set them yourself.
+`base` is `hardware` + `storage` + `impermanence` + `timesync`, and deliberately
+has no boot medium. `sd-boot` and `nvme-boot` are `base` plus one boot module.
+If you import `storage`, `boot-sd`, `boot-nvme`, or `impermanence` individually,
+also import `hardware` for actual hardware support, and make sure the storage
+modules agree on subvolume names and mount points. `boot-nvme` also needs
+`storage`, because it replaces that module's NVMe partition layout.
+`impermanence` expects a mounted persist filesystem, and derives its root
+device, root subvolume, persist path, and snapshot mount from `storage` unless
+you set them yourself.
 
 `boot-sd` and `boot-nvme` are mutually exclusive: both claim `/boot` and
 `/boot/firmware`.
@@ -509,6 +512,23 @@ The flake builds the `-2712` EEPROM release with the pinned nixpkgs recipe,
 because the main pin still ships `-2711`, which has no Pi 5 bootloader images.
 The package decides the bootloader version as well as the config, so bump the
 pin (or `pi5.eeprom.package`) deliberately.
+
+### `pi5.timesync`
+
+| Option | Default | Notes |
+|--------|---------|-------|
+| `enable` | `false`; `true` in `base` | Run systemd-timesyncd and, when impermanence is imported, persist its clock file. |
+| `persistClock` | `true` | Keep `/var/lib/systemd/timesync` under `pi5.impermanence.persistPath`. |
+
+The Pi 5 has no real-time clock, and the btrfs root is reset on every boot.
+NixOS enables systemd-timesyncd by default outside containers, but its clock file
+lives on `@root` and would disappear with the reset. The module keeps that
+directory in `pi5.impermanence.extraDirectories`, so the clock starts close to
+the last known time and converges quickly once the network is up.
+
+Set `pi5.timesync.enable = false` to opt out. NTP servers stay on the NixOS
+options (`services.timesyncd.servers`, `services.timesyncd.fallbackServers`, or
+`networking.timeServers`).
 
 ### `pi5.impermanence`
 
