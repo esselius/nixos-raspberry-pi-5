@@ -81,15 +81,15 @@ exactly one.
 | `nixosModules.installer` | The installer image role. Use `lib.mkPi5Installer` instead. |
 | `lib.mkPi5Installer` | Builds an installer `nixosConfiguration` from a few arguments. |
 | `packages.aarch64-linux.uboot-nvme` | The patched U-Boot 2026.10. |
-| `packages.aarch64-linux.raspberrypi-eeprom` | The backported `-2712` EEPROM tool and images used by `pi5.eeprom`. |
+| `packages.aarch64-linux.raspberrypi-eeprom` | The EEPROM tool and Pi 5 images used by `pi5.eeprom`. |
 
 The module wrappers close over this flake's `nixos-hardware`, `disko`, and
 `impermanence` inputs, so consumers do not pass `inputs` through `specialArgs`
 or import those modules themselves. The NVMe-only path also closes over a
-pinned `nixpkgs-uboot` input, because the main nixpkgs pin ships U-Boot
-2026.07, which cannot boot from NVMe. Do not bump the main `nixpkgs` pin to get
-a newer U-Boot: newer `nixos-unstable` removed `boot.initrd.systemd.enable`,
-which `pi5.impermanence` still uses.
+pinned `nixpkgs-uboot` input, because the stock U-Boot 2026.10 in the main pin
+lacks the NVMe patch series and cannot boot from NVMe. Bump the main `nixpkgs`
+pin deliberately; the U-Boot package comes from the separate pin until the
+patches land upstream.
 
 This flake exports no host or installer configurations: they live in the
 consuming flake, where the SSH keys are real. Build an installer with
@@ -162,8 +162,8 @@ flowchart LR
 
 | Decision | Value | Why |
 |----------|-------|-----|
-| nixpkgs | `nixos-unstable`, pinned | At extraction time the stable 26.05 SD images lacked the Pi 5 boot files; pinning means updates happen deliberately. |
-| U-Boot nixpkgs | separate `nixpkgs-uboot` pin | The main pin ships U-Boot 2026.07, which lacks the NVMe inbound-address-translation fix. Floating the main pin would break `boot.initrd.systemd.enable`. |
+| nixpkgs | `nixos-26.11`, pinned | 26.05 SD images lacked the Pi 5 boot files; 26.11 ships them, and pinning means updates happen deliberately. |
+| U-Boot nixpkgs | separate `nixpkgs-uboot` pin | The main pin ships stock U-Boot 2026.10 without the NVMe inbound-address-translation series; the patched U-Boot is built from the separate pin until those patches land upstream. |
 | Board support | `nixos-hardware.nixosModules.raspberry-pi-5` | Upstream profile: extlinux, BCM2712 DTB filter, NVMe/PCIe/RP1 initrd modules, firmware staging. |
 | Kernel | vendor `linux-rpi` | Mainline plus the vendor firmware DTBs broke RP1 (USB + Ethernet) with `-22`/EINVAL probe failures. |
 | Boot device (SD path) | microSD owns the bootloader | Stock U-Boot 2026.10 + extlinux, no board-specific boot code, no EEPROM dependency. |
@@ -243,7 +243,7 @@ discards instead of paying write amplification on every freed block.
 ```nix
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     pi5 = {
       url = "path:../nixos-raspberry-pi-5"; # or github:esselius/nixos-raspberry-pi-5
@@ -283,7 +283,7 @@ discards instead of paying write amplification on every freed block.
         hostName = "rpi5-bootstrap";
         sshAuthorizedKeys = [ "ssh-ed25519 AAAA... you@workstation" ];
         eeprom = eeprom;
-        extraModules = [ { system.stateVersion = "26.05"; } ];
+        extraModules = [ { system.stateVersion = "26.11"; } ];
       };
     };
 
@@ -300,7 +300,7 @@ A host module is the hostname, a state version, and your own access policy:
 # related comes from the module.
 {
   networking.hostName = "rpi5-8gb";
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }
 ```
 
@@ -508,10 +508,9 @@ is written during activation rather than staged for the next boot; the new
 settings take effect on the next power cycle. A failed write leaves
 `recovery.bin` on `/boot/firmware`, which is the bootloader's own rollback path.
 
-The flake builds the `-2712` EEPROM release with the pinned nixpkgs recipe,
-because the main pin still ships `-2711`, which has no Pi 5 bootloader images.
-The package decides the bootloader version as well as the config, so bump the
-pin (or `pi5.eeprom.package`) deliberately.
+The 26.11 pin ships the `-2712` EEPROM release, which includes the Pi 5
+bootloader images. The package decides the bootloader version as well as the
+config, so bump the pin (or `pi5.eeprom.package`) deliberately.
 
 ### `pi5.timesync`
 
@@ -693,9 +692,8 @@ again when the rendered config changes. The details that keep it safe:
    cycle.
 3. **The package selects the bootloader version too.** `rpi-eeprom-config
    --apply` merges the config into the newest image in `pi5.eeprom.package`, so
-   changing the package pin also changes the bootloader. The main nixpkgs pin
-   ships the `-2711` release, which has no Pi 5 images, which is why the flake
-   backports `-2712`.
+   changing the package pin also changes the bootloader. The 26.11 pin ships
+   the `-2712` release, which includes the Pi 5 images.
 4. **Settings are overrides, not a complete config.** A key removed from
    `pi5.eeprom.settings` is left alone on the board; set the bootloader's default
    value explicitly to revert it. The EEPROM is board state: it survives
@@ -827,9 +825,8 @@ strings result/u-boot.bin | grep -E '^boot_targets=|preboot=|U-Boot 2026'
   `boot_targets=mmc usb nvme pxe dhcp`.
 - The EEPROM config is rendered and checked at evaluation time
   (`checks.aarch64-linux.eeprom`), and `modules/eeprom-apply.sh` is
-  shellchecked. The flashrom path and the `-2712` package backport have **not**
-  been run on hardware from this module; the 2026-10-30 bring-up applied the
-  same settings by hand.
+  shellchecked. The flashrom path has **not** been run on hardware from this
+  module; the 2026-10-30 bring-up applied the same settings by hand.
 - The SD-boot design and the individual mechanics were verified on real hardware
   in the source project: vendor kernel boot with RP1 (USB + Ethernet) alive,
   NVMe enumerated on PCIe, the full impermanence mount tree, the root-wipe

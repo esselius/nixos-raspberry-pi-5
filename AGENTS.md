@@ -29,9 +29,8 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
 ## Invariants
 
 - **The main `nixpkgs` pin stays put.** U-Boot comes from the `nixpkgs-uboot`
-  input plus `pkgs/uboot-nvme/`. Newer `nixos-unstable` removed
-  `boot.initrd.systemd.enable`, which `pi5.impermanence` uses. Drop the patches
-  and the extra input when U-Boot ships them.
+  input plus `pkgs/uboot-nvme/`. Bump the main pin deliberately, and drop the
+  patches and the extra input when U-Boot ships them.
 - **`/boot` stays ext4 (or FAT) and legacy-BIOS-bootable**, never on the btrfs
   root. The disko priorities (`firmware=100`, `boot=200`, `root=9001`) were
   found empirically. U-Boot keeps MMC ahead of NVMe for SD recovery.
@@ -64,10 +63,10 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
   flashrom, so an unconditional apply would flash on every boot. Keep the
   comparison case-insensitive and fail closed when the current config cannot be
   read.
-- **`pi5.eeprom.package` stays on the backported `-2712` release** until the
-  pinned nixpkgs ships Pi 5 bootloader images; the main pin's
-  `raspberrypi-eeprom` is the `-2711` release and has none. The package selects
-  the bootloader version as well as the config.
+- **`pi5.eeprom.package` uses the nixpkgs `raspberrypi-eeprom` package**, which
+  ships the `-2712` release and the Pi 5 bootloader images on 26.11. The package
+  selects the bootloader version as well as the config, so bump the pin
+  deliberately.
 - **`NVME_BOOT` is the NVMe `/boot` label; `NIXOS_BOOT` is the installer SD's
   ext4 partition.** Sharing the label makes `by-label` lookups ambiguous with
   the installer SD inserted during recovery.

@@ -2,7 +2,8 @@
   description = "NixOS on Raspberry Pi 5 with an NVMe root: reusable modules plus a throwaway SD-card installer";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # 26.11 is the first stable release with the Pi 5 boot files.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
@@ -19,11 +20,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # U-Boot 2026.10 lives here. The main nixpkgs pin still ships U-Boot
-    # 2026.07, which lacks the NVMe inbound address-translation fix, and it must
-    # not float: newer nixos-unstable removed boot.initrd.systemd.enable, which
-    # pi5.impermanence still uses. This input is only used for the Raspberry Pi
-    # 5 U-Boot package.
+    # The patched U-Boot 2026.10 is built from this pin. The main 26.11 pin
+    # ships stock U-Boot 2026.10, but without the NVMe inbound
+    # address-translation series and boot_targets change. This input is only
+    # used for the Raspberry Pi 5 U-Boot package; drop it and pkgs/uboot-nvme/
+    # when those patches land upstream.
     nixpkgs-uboot.url = "github:NixOS/nixpkgs/31ecbaca1bdefa45dffc409f0250bd8039ea0010";
   };
 
@@ -50,20 +51,9 @@
       # pkgs/uboot-nvme/README.md.
       ubootNvme = nixpkgs-uboot.legacyPackages.aarch64-linux.callPackage ./pkgs/uboot-nvme { };
 
-      # The main nixpkgs pin ships the -2711 EEPROM release, which has no Pi 5
-      # (BCM2712) bootloader images. Rebuild the -2712 release with the local
-      # package recipe until the pin catches up; the recipe is identical, only
-      # version and source differ. Drop the override and the `package` default
-      # when the main pin ships the -2712 release.
-      eepromPackage = nixpkgs.legacyPackages.aarch64-linux.raspberrypi-eeprom.overrideAttrs (_old: rec {
-        version = "2026.09.25-2712";
-        src = nixpkgs.legacyPackages.aarch64-linux.fetchFromGitHub {
-          owner = "raspberrypi";
-          repo = "rpi-eeprom";
-          tag = "v${version}";
-          hash = "sha256-OBl122T7wcKLFoMqxF31vee3Y8oiapTIBYI42OBVQ4U=";
-        };
-      });
+      # 26.11 ships the -2712 EEPROM release, which includes the Pi 5
+      # (BCM2712) bootloader images.
+      eepromPackage = nixpkgs.legacyPackages.aarch64-linux.raspberrypi-eeprom;
     in
     {
       # Modules are grouped by concern, but the flake wrappers close over the
@@ -152,10 +142,6 @@
               ./modules/raspberry-pi-5.nix
               ./modules/eeprom.nix
             ];
-
-            # Always provide a package with BCM2712 bootloader images, even when
-            # the consumer's nixpkgs predates them.
-            pi5.eeprom.package = nixpkgs.lib.mkDefault eepromPackage;
           };
 
         storage =
@@ -202,7 +188,7 @@
         {
           system ? "aarch64-linux",
           hostName ? "pi5-bootstrap",
-          stateVersion ? "26.05",
+          stateVersion ? "26.11",
           sshAuthorizedKeys ? [ ],
           eeprom ? { },
           extraModules ? [ ],
@@ -238,8 +224,8 @@
           # inspection (`strings .../u-boot.bin`) and manual testing.
           uboot-nvme = ubootNvme;
 
-          # The backported -2712 bootloader tool and images used by
-          # pi5.eeprom. Exposed for the manual path: `nix build` it, then run
+          # The EEPROM tool and Pi 5 bootloader images used by pi5.eeprom.
+          # Exposed for the manual path: `nix build` it, then run
           # `sudo result/bin/rpi-eeprom-config --apply ...`.
           raspberrypi-eeprom = eepromPackage;
         }
@@ -295,7 +281,7 @@
               modules = modules ++ [
                 {
                   networking.hostName = "stack-check";
-                  system.stateVersion = "26.05";
+                  system.stateVersion = "26.11";
                 }
                 extra
               ];
@@ -425,7 +411,11 @@
             {
               name = "NVMe boot needs patched U-Boot 2026.10";
               config = mkStackConfig [ self.nixosModules.nvme-boot ] {
-                pi5.nvmeBoot.ubootPackage = nixpkgs.legacyPackages.aarch64-linux.ubootRaspberryPiAarch64;
+                pi5.nvmeBoot.ubootPackage =
+                  nixpkgs.legacyPackages.aarch64-linux.ubootRaspberryPiAarch64.overrideAttrs
+                    (_: {
+                      version = "2026.07";
+                    });
               };
               expect = "requires U-Boot 2026.10";
             }
