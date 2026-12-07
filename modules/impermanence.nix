@@ -309,16 +309,15 @@ in
     ++ [
       {
         assertions =
-          lib.optional (
-            options ? boot.initrd.systemd.enable
-            && (options.boot.initrd.systemd.enable.visible or true)
-          ) {
-            assertion = config.boot.initrd.systemd.enable;
-            message = ''
-              pi5.impermanence resets the root subvolume from a systemd initrd unit;
-              boot.initrd.systemd.enable must be true.
-            '';
-          }
+          lib.optional
+            (options ? boot.initrd.systemd.enable && (options.boot.initrd.systemd.enable.visible or true))
+            {
+              assertion = config.boot.initrd.systemd.enable;
+              message = ''
+                pi5.impermanence resets the root subvolume from a systemd initrd unit;
+                boot.initrd.systemd.enable must be true.
+              '';
+            }
           ++ lib.optionals hasNvme [
             {
               assertion = lib.hasAttr cfg.rootSubvolume nvme.subvolumes;

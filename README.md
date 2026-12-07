@@ -162,7 +162,7 @@ flowchart LR
 
 | Decision | Value | Why |
 |----------|-------|-----|
-| nixpkgs | `nixos-unstable`, pinned | At extraction time the stable 26.05 SD images lacked the Pi 5 boot files; pinning means updates happen deliberately. |
+| nixpkgs | `nixos-26.11`, pinned | 26.05 SD images lacked the Pi 5 boot files; 26.11 ships them, and pinning means updates happen deliberately. |
 | U-Boot nixpkgs | separate `nixpkgs-uboot` pin | The main pin ships U-Boot 2026.07, which lacks the NVMe inbound-address-translation fix; the patched U-Boot is built from the separate pin until the main pin catches up. |
 | Board support | `nixos-hardware.nixosModules.raspberry-pi-5` | Upstream profile: extlinux, BCM2712 DTB filter, NVMe/PCIe/RP1 initrd modules, firmware staging. |
 | Kernel | vendor `linux-rpi` | Mainline plus the vendor firmware DTBs broke RP1 (USB + Ethernet) with `-22`/EINVAL probe failures. |
@@ -243,7 +243,7 @@ discards instead of paying write amplification on every freed block.
 ```nix
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     pi5 = {
       url = "path:../nixos-raspberry-pi-5"; # or github:esselius/nixos-raspberry-pi-5
@@ -283,7 +283,7 @@ discards instead of paying write amplification on every freed block.
         hostName = "rpi5-bootstrap";
         sshAuthorizedKeys = [ "ssh-ed25519 AAAA... you@workstation" ];
         eeprom = eeprom;
-        extraModules = [ { system.stateVersion = "26.05"; } ];
+        extraModules = [ { system.stateVersion = "26.11"; } ];
       };
     };
 
@@ -300,7 +300,7 @@ A host module is the hostname, a state version, and your own access policy:
 # related comes from the module.
 {
   networking.hostName = "rpi5-8gb";
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }
 ```
 

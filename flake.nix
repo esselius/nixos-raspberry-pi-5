@@ -2,7 +2,8 @@
   description = "NixOS on Raspberry Pi 5 with an NVMe root: reusable modules plus a throwaway SD-card installer";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # 26.11 is the first stable release with the Pi 5 boot files.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
@@ -200,7 +201,7 @@
         {
           system ? "aarch64-linux",
           hostName ? "pi5-bootstrap",
-          stateVersion ? "26.05",
+          stateVersion ? "26.11",
           sshAuthorizedKeys ? [ ],
           eeprom ? { },
           extraModules ? [ ],
@@ -293,7 +294,7 @@
               modules = modules ++ [
                 {
                   networking.hostName = "stack-check";
-                  system.stateVersion = "26.05";
+                  system.stateVersion = "26.11";
                 }
                 extra
               ];
