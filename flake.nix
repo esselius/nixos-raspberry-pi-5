@@ -20,10 +20,8 @@
     };
 
     # U-Boot 2026.10 lives here. The main nixpkgs pin still ships U-Boot
-    # 2026.07, which lacks the NVMe inbound address-translation fix, and it must
-    # not float: newer nixos-unstable removed boot.initrd.systemd.enable, which
-    # pi5.impermanence still uses. This input is only used for the Raspberry Pi
-    # 5 U-Boot package.
+    # 2026.07, which lacks the NVMe inbound address-translation fix. This input
+    # is only used for the Raspberry Pi 5 U-Boot package.
     nixpkgs-uboot.url = "github:NixOS/nixpkgs/31ecbaca1bdefa45dffc409f0250bd8039ea0010";
   };
 

@@ -29,9 +29,8 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
 ## Invariants
 
 - **The main `nixpkgs` pin stays put.** U-Boot comes from the `nixpkgs-uboot`
-  input plus `pkgs/uboot-nvme/`. Newer `nixos-unstable` removed
-  `boot.initrd.systemd.enable`, which `pi5.impermanence` uses. Drop the patches
-  and the extra input when U-Boot ships them.
+  input plus `pkgs/uboot-nvme/`. Bump the main pin deliberately, and drop the
+  patches and the extra input when U-Boot ships them.
 - **`/boot` stays ext4 (or FAT) and legacy-BIOS-bootable**, never on the btrfs
   root. The disko priorities (`firmware=100`, `boot=200`, `root=9001`) were
   found empirically. U-Boot keeps MMC ahead of NVMe for SD recovery.

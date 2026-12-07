@@ -87,9 +87,9 @@ The module wrappers close over this flake's `nixos-hardware`, `disko`, and
 `impermanence` inputs, so consumers do not pass `inputs` through `specialArgs`
 or import those modules themselves. The NVMe-only path also closes over a
 pinned `nixpkgs-uboot` input, because the main nixpkgs pin ships U-Boot
-2026.07, which cannot boot from NVMe. Do not bump the main `nixpkgs` pin to get
-a newer U-Boot: newer `nixos-unstable` removed `boot.initrd.systemd.enable`,
-which `pi5.impermanence` still uses.
+2026.07, which cannot boot from NVMe. Bump the main `nixpkgs` pin deliberately;
+the U-Boot package comes from the separate pin until the main pin ships the
+NVMe fix.
 
 This flake exports no host or installer configurations: they live in the
 consuming flake, where the SSH keys are real. Build an installer with
@@ -163,7 +163,7 @@ flowchart LR
 | Decision | Value | Why |
 |----------|-------|-----|
 | nixpkgs | `nixos-unstable`, pinned | At extraction time the stable 26.05 SD images lacked the Pi 5 boot files; pinning means updates happen deliberately. |
-| U-Boot nixpkgs | separate `nixpkgs-uboot` pin | The main pin ships U-Boot 2026.07, which lacks the NVMe inbound-address-translation fix. Floating the main pin would break `boot.initrd.systemd.enable`. |
+| U-Boot nixpkgs | separate `nixpkgs-uboot` pin | The main pin ships U-Boot 2026.07, which lacks the NVMe inbound-address-translation fix; the patched U-Boot is built from the separate pin until the main pin catches up. |
 | Board support | `nixos-hardware.nixosModules.raspberry-pi-5` | Upstream profile: extlinux, BCM2712 DTB filter, NVMe/PCIe/RP1 initrd modules, firmware staging. |
 | Kernel | vendor `linux-rpi` | Mainline plus the vendor firmware DTBs broke RP1 (USB + Ethernet) with `-22`/EINVAL probe failures. |
 | Boot device (SD path) | microSD owns the bootloader | Stock U-Boot 2026.10 + extlinux, no board-specific boot code, no EEPROM dependency. |
