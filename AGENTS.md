@@ -63,10 +63,10 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
   flashrom, so an unconditional apply would flash on every boot. Keep the
   comparison case-insensitive and fail closed when the current config cannot be
   read.
-- **`pi5.eeprom.package` stays on the backported `-2712` release** until the
-  pinned nixpkgs ships Pi 5 bootloader images; the main pin's
-  `raspberrypi-eeprom` is the `-2711` release and has none. The package selects
-  the bootloader version as well as the config.
+- **`pi5.eeprom.package` uses the nixpkgs `raspberrypi-eeprom` package**, which
+  ships the `-2712` release and the Pi 5 bootloader images on 26.11. The package
+  selects the bootloader version as well as the config, so bump the pin
+  deliberately.
 - **`NVME_BOOT` is the NVMe `/boot` label; `NIXOS_BOOT` is the installer SD's
   ext4 partition.** Sharing the label makes `by-label` lookups ambiguous with
   the installer SD inserted during recovery.
