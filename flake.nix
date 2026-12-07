@@ -108,8 +108,8 @@
           };
 
         # Everything except a boot medium. Only useful when composing yourself.
-        # The three parts are the granular wrappers, so a change to one of them
-        # cannot leave the base stack behind.
+        # The parts are the granular wrappers, so a change to one of them cannot
+        # leave the base stack behind.
         base =
           { ... }:
           {
@@ -117,6 +117,7 @@
               self.nixosModules.hardware
               self.nixosModules.storage
               self.nixosModules.impermanence
+              self.nixosModules.timesync
               ./modules/require-boot-medium.nix
             ];
           };
@@ -173,6 +174,15 @@
               impermanence.nixosModules.impermanence
               ./modules/impermanence.nix
             ];
+          };
+
+        # The Pi 5 has no RTC. NixOS enables systemd-timesyncd by default, but
+        # the clock file is lost with the root reset unless it is persisted.
+        timesync =
+          { ... }:
+          {
+            imports = [ ./modules/timesync.nix ];
+            pi5.timesync.enable = nixpkgs.lib.mkDefault true;
           };
 
         # Turns a configuration into the throwaway bootstrap SD image. This is
@@ -498,6 +508,25 @@
                 shellcheck modules/*.sh
                 touch $out
               '';
+
+          # A Pi 5 has no RTC, and the base stack resets @root on every boot.
+          # Check that timesyncd is enabled and that its clock file is part of
+          # the persisted directories, not just the NixOS default.
+          timesync = pkgs.runCommand "timesync-check" { } ''
+            ${lib.optionalString (!goodSd.config.services.timesyncd.enable) ''
+              echo "timesync-check: services.timesyncd.enable is false" >&2
+              exit 1
+            ''}
+            grep -qxF '/var/lib/systemd/timesync' ${
+              pkgs.writeText "timesync-directories" (
+                lib.concatStringsSep "\n" (
+                  lib.catAttrs "dirPath"
+                    goodSd.config.environment.persistence.${goodSd.config.pi5.impermanence.persistPath}.directories
+                )
+              )
+            }
+            touch $out
+          '';
         }
         // nixpkgs.lib.optionalAttrs (system == "aarch64-linux") {
           # The EEPROM derivation is built for aarch64-linux, so this check only
