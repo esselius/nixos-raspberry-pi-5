@@ -154,9 +154,8 @@ flowchart LR
   U-Boot 2026.10 with Torsten Duwe's DMA-ranges parent-walk fix and NVMe
   config, plus the upstream `boot_targets` change. These fixes are in the
   Raspberry Pi maintainer's U-Boot 2027.01 merge, but not yet in upstream
-  `master` or `next`. The sandbox test is not in that merge. These patches are
-  grouped by merge status in `pkgs/uboot-nvme/`; see its README for provenance
-  and status.
+  `master` or `next`. The patches live in `pkgs/uboot-nvme/`; see its README
+  for provenance and status.
 
 ### Design decisions
 
@@ -646,13 +645,12 @@ out of disko's destroy stage as well.
 ### NVMe-only boot mechanics
 
 1. **U-Boot 2026.10 is required.** The flake pins a separate `nixpkgs-uboot`
-   input and applies Torsten Duwe's series (DMA-ranges parent walk, sandbox
-   test, NVMe defconfig) plus the upstream change adding NVMe to
-   `boot_targets` in `rpi.env`. As of 2026-12-06, those three fixes are in the
-   Raspberry Pi maintainer's U-Boot 2027.01 merge, but not in upstream
-   `master`, `next`, or `v2027.01-rc1` through `rc3`; the sandbox test is
-   absent from that merge. Keep the patches on the pinned build; details and
-   links are in `pkgs/uboot-nvme/README.md`.
+   input and applies Torsten Duwe's series (DMA-ranges parent walk, NVMe
+   defconfig) plus the upstream change adding NVMe to `boot_targets` in
+   `rpi.env`. As of 2026-12-06, those three fixes are in the Raspberry Pi
+   maintainer's U-Boot 2027.01 merge, but not in upstream `master`, `next`, or
+   `v2027.01-rc1` through `rc3`. Keep the patches on the pinned build; details
+   and links are in `pkgs/uboot-nvme/README.md`.
    `packages.aarch64-linux.uboot-nvme` exposes the build.
 2. **The EEPROM is declarative, and the installer has to carry it.** The
    installed `nvme-boot` host declares `BOOT_ORDER=0xf416` (NVMe → SD → USB →
@@ -767,9 +765,9 @@ root SSH on the installer are mutually exclusive.
 
 - U-Boot v2026.10's stock `rpi_arm64_defconfig` lacks NVMe support. As of
   2026-12-06, the DMA-ranges fix and NVMe config are in the Raspberry Pi
-  maintainer's U-Boot 2027.01 merge, but not in upstream `master` or `next`;
-  the sandbox test is not in that merge. The NVMe-only path therefore keeps
-  the patch set in `pkgs/uboot-nvme/` and a secondary `nixpkgs-uboot` pin.
+  maintainer's U-Boot 2027.01 merge, but not in upstream `master` or `next`.
+  The NVMe-only path therefore keeps the patch set in `pkgs/uboot-nvme/` and a
+  secondary `nixpkgs-uboot` pin.
   Remove both once the pinned U-Boot release contains the fixes and compatible
   boot-order behavior.
 - Some M.2 HATs have NVMe adapter/EEPROM quirks. The 4 GB proof used a non-HAT+

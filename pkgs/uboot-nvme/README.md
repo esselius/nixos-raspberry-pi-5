@@ -1,13 +1,9 @@
 # U-Boot Raspberry Pi 5 NVMe patches
 
 `default.nix` builds U-Boot 2026.10 from the `nixpkgs-uboot` pin with the
-patches in this directory:
-
-- `rpi-maintainer-2027.01/` contains the DMA fix, NVMe config, and upstream
-  boot-target patch, whose changes are in the Raspberry Pi maintainer merge
-  for U-Boot 2027.01.
-- `not-in-rpi-maintainer-merge/` contains the sandbox test, which is not in
-  that merge.
+patches in `patches/` (the DMA fix, NVMe config, and upstream boot-target
+patch), whose changes are in the Raspberry Pi maintainer merge for U-Boot
+2027.01.
 
 The DMA and NVMe config patches come from Torsten Duwe's original series, not
 cherry-picked commit files; the boot-target patch is the upstream commit. As
@@ -20,7 +16,7 @@ pinned nixpkgs. Do not present them as original work.
 
 Upstream status, as of 2026-12-06:
 
-- `rpi-maintainer-2027.01/0001-core-skip-parent-device-nodes.patch` — Torsten Duwe's
+- `patches/0001-core-skip-parent-device-nodes.patch` — Torsten Duwe's
   `[PATCH 1/8] core: skip parent device nodes without a DT reference when
   looking for dma-ranges` from “Almost complete Raspberry Pi 5 support”
   (Patchwork series 525225, 2026-09-25). The approach carries
@@ -29,13 +25,11 @@ Upstream status, as of 2026-12-06:
   and is included in the Raspberry Pi maintainer merge for U-Boot 2027.01,
   [a72b942](https://github.com/u-boot/u-boot/commit/a72b942535eac8929a9dfc20ec92f1d06ec9ee54).
   It is not yet in upstream `master` or `next`.
-- `not-in-rpi-maintainer-merge/0002-test-dma-ranges-ut.patch` — the sandbox test from the same
-  series (patch 2/8). This test is not included in that maintainer merge.
-- `rpi-maintainer-2027.01/0003-configs-enable-nvme.patch` — `rpi_arm64_defconfig` changes from
+- `patches/0003-configs-enable-nvme.patch` — `rpi_arm64_defconfig` changes from
   the same series (patch 3/8): `CONFIG_NVME_PCI=y` and `nvme scan` in
   `CONFIG_PREBOOT`. These changes are also in the Raspberry Pi maintainer
   merge, but not yet in upstream `master` or `next`.
-- `rpi-maintainer-2027.01/0004-rpi-add-nvme-to-boot-targets.patch` — Peter
+- `patches/0004-rpi-add-nvme-to-boot-targets.patch` — Peter
   Esselius's upstream commit
   [cf6425a](https://github.com/u-boot/u-boot/commit/cf6425a834002274967b083a900d43fc31dde36a),
   which adds NVMe after MMC and USB in `boot_targets`. It is included in the
@@ -56,7 +50,7 @@ the upstream patch, was tested on a Raspberry Pi 5 (4 GB):
 
 The source of that test is the `2026-10-30-rpi5-bootloader` repository. The
 upstream boot-target commit also records hardware testing of its own ordering,
-but the exact current four-patch derivation has not been tested on hardware.
+but the exact current three-patch derivation has not been tested on hardware.
 When the pinned U-Boot release includes the DMA-ranges fix, NVMe config, and
 compatible boot-order behavior, delete these patches and the `nixpkgs-uboot`
 input, then remove the `pi5.nvmeBoot.ubootPackage` default from the flake
