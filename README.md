@@ -426,7 +426,8 @@ has no boot medium. `sd-boot` and `nvme-boot` are `base` plus one boot module.
 If you import `storage`, `boot-sd`, `boot-nvme`, or `impermanence` individually,
 also import `hardware` for actual hardware support, and make sure the storage
 modules agree on subvolume names and mount points. `boot-nvme` also needs
-`storage`, because it replaces that module's NVMe partition layout.
+`storage`, because it adds the firmware and `/boot` partitions to that module's
+NVMe layout.
 `impermanence` expects a mounted persist filesystem, and derives its root
 device, root subvolume, persist path, and snapshot mount from `storage` unless
 you set them yourself.
@@ -442,8 +443,12 @@ you set them yourself.
 | `partitionLabel` | `"NVME_ROOT"` | Used by the initrd root reset, not the kernel device name. |
 | `mountOptions` | `[ "noatime" "compress=zstd" "nodiscard" ]` | Applied to every subvolume. |
 | `subvolumes` | `@root→/`, `@nix→/nix`, `@persist→/persist`, `@snapshots→/snapshots` | Subvolume name to mount point. |
+| `partitions` | `{ }` | Extra GPT partitions, keyed by name. `boot-nvme` adds `firmware` and `boot` here; the `root` partition is always present and not defined through this option. |
 
 The module also enables `services.fstrim` and scrubs the `@persist` mount.
+`pi5.nvme.partitions` is the seam between the storage layout and a boot medium:
+`boot-nvme` contributes its partitions to the same disk instead of replacing
+the disko definition.
 
 ### `pi5.sdBoot`
 
@@ -476,9 +481,10 @@ medium).
 | `bootLabel` | `"NVME_BOOT"` | GPT partition label and ext4 label. |
 | `configurationLimit` | `8` | Applied to `boot.loader.generic-extlinux-compatible`. |
 
-The module replaces `storage`'s single btrfs partition with the three-partition
-NVMe-only layout, mounts `/boot` and `/boot/firmware` from the NVMe, stages the
-patched U-Boot, and turns on `generic-extlinux-compatible`. It asserts that
+The module adds the firmware and `/boot` partitions to `storage`'s NVMe layout,
+giving the three-partition NVMe-only disk. It mounts `/boot` and
+`/boot/firmware` from the NVMe, stages the patched U-Boot, and turns on
+`generic-extlinux-compatible`. It asserts that
 U-Boot is at least 2026.10, that `pi5.sdBoot` is not imported, and that the
 firmware path is `/boot/firmware`.
 

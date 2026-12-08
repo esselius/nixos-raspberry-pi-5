@@ -8,6 +8,21 @@ let
     inherit mountpoint;
     mountOptions = cfg.mountOptions;
   };
+
+  # The btrfs partition that backs cfg.subvolumes. It is the disk's only
+  # partition unless a boot medium adds firmware and /boot partitions around
+  # it, so it is defined here rather than left to each layout to restate.
+  rootPartition = {
+    type = "8300";
+    size = "100%";
+    priority = 9001;
+    label = cfg.partitionLabel;
+    content = {
+      type = "btrfs";
+      extraArgs = [ "-f" ];
+      subvolumes = lib.mapAttrs (_name: subvolume) cfg.subvolumes;
+    };
+  };
 in
 {
   options.pi5.nvme = {
@@ -16,7 +31,8 @@ in
       default = "/dev/nvme0n1";
       description = ''
         Block device that holds the NixOS root. The whole disk is used; disko
-        creates one GPT partition and a btrfs filesystem on it.
+        creates the GPT partitions in {option}`pi5.nvme.partitions` and the
+        btrfs root on top of them.
 
         A stable path such as `/dev/disk/by-id/nvme-...` is also accepted and
         is a good idea on a machine with more than one NVMe.
@@ -62,24 +78,36 @@ in
         impermanence module. `@snapshots` is used by snapper when enabled.
       '';
     };
+
+    partitions = lib.mkOption {
+      type = lib.types.attrsOf lib.types.attrs;
+      default = { };
+      description = ''
+        Additional GPT partitions on {option}`pi5.nvme.device`, keyed by name,
+        as disko partition attribute sets. This is the seam a boot medium uses:
+        {option}`pi5.nvmeBoot` adds `firmware` and `boot` here instead of
+        replacing the disk definition.
+
+        The `root` partition is always present in the resolved value
+        (configured from {option}`pi5.nvme.partitionLabel`,
+        {option}`pi5.nvme.subvolumes`, and {option}`pi5.nvme.mountOptions`);
+        do not define it here. Partition order comes from each partition's
+        `priority` (firmware 100, boot 200, root 9001), not from attribute
+        order.
+      '';
+    };
   };
 
   config = {
+    # Always present, and never replaced: a boot medium contributes around it.
+    pi5.nvme.partitions.root = rootPartition;
+
     disko.devices.disk.pi5-nvme = {
       type = "disk";
       device = cfg.device;
       content = {
         type = "gpt";
-        partitions.nvme = {
-          type = "8300";
-          size = "100%";
-          label = cfg.partitionLabel;
-          content = {
-            type = "btrfs";
-            extraArgs = [ "-f" ];
-            subvolumes = lib.mapAttrs (_name: subvolume) cfg.subvolumes;
-          };
-        };
+        partitions = cfg.partitions;
       };
     };
 

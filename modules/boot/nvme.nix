@@ -10,12 +10,6 @@ let
 
   hasNvme = options.pi5 ? nvme;
   hasFirmware = lib.hasAttrByPath [ "hardware" "raspberry-pi" "firmware" "uboot" ] options;
-
-  # The btrfs root subvolume mount options belong to pi5.nvme (storage.nix).
-  subvolume = mountpoint: {
-    inherit mountpoint;
-    mountOptions = config.pi5.nvme.mountOptions;
-  };
 in
 {
   options.pi5.nvmeBoot = {
@@ -82,67 +76,53 @@ in
     }
 
     (lib.mkIf (hasNvme && hasFirmware && !(options.pi5 ? sdBoot)) {
-      # Replace the storage module's single btrfs partition with the NVMe-only
-      # boot layout:
+      # Add the NVMe-only boot partitions to the storage layout:
       #
       #   p1 256 MiB FAT32 FIRMWARE   -> /boot/firmware (GPU firmware + U-Boot)
       #   p2 2 GiB   ext4  NVME_BOOT  -> /boot (extlinux + kernel + initrd)
       #   p3 rest    btrfs NVME_ROOT  -> / and subvolumes
       #
-      # No SD card is described here. The bootstrap image is only the installer
-      # medium; after the install the SD can be removed.
-      disko.devices.disk.pi5-nvme.content = lib.mkForce {
-        type = "gpt";
-        partitions = {
-          firmware = {
-            type = "EF00";
-            start = "8M";
-            size = "${toString cfg.firmwareSize}M";
-            # Create the firmware partition before /boot. /boot uses "next
-            # available" and would otherwise swallow the 8M..264M range.
-            priority = 100;
-            label = cfg.firmwareLabel;
-            content = {
-              type = "filesystem";
-              format = "vfat";
-              mountpoint = "/boot/firmware";
-              extraArgs = [
-                "-n"
-                cfg.firmwareLabel
-              ];
-            };
+      # The root partition is storage.nix's; it is contributed around, not
+      # replaced, so subvolumes and mount options stay defined in one place.
+      # No SD card is described here. The bootstrap image is only the
+      # installer medium; after the install the SD can be removed.
+      pi5.nvme.partitions = {
+        firmware = {
+          type = "EF00";
+          start = "8M";
+          size = "${toString cfg.firmwareSize}M";
+          # Create the firmware partition before /boot. /boot uses "next
+          # available" and would otherwise swallow the 8M..264M range.
+          priority = 100;
+          label = cfg.firmwareLabel;
+          content = {
+            type = "filesystem";
+            format = "vfat";
+            mountpoint = "/boot/firmware";
+            extraArgs = [
+              "-n"
+              cfg.firmwareLabel
+            ];
           };
+        };
 
-          boot = {
-            type = "8300";
-            size = cfg.bootSize;
-            priority = 200;
-            label = cfg.bootLabel;
-            # GPT attribute bit 2: Legacy BIOS Bootable. U-Boot's extlinux
-            # bootflow expects a bootable partition.
-            attributes = [ 2 ];
-            content = {
-              type = "filesystem";
-              format = "ext4";
-              mountpoint = "/boot";
-              extraArgs = [
-                "-L"
-                cfg.bootLabel
-              ];
-              mountOptions = [ "noatime" ];
-            };
-          };
-
-          root = {
-            type = "8300";
-            size = "100%";
-            priority = 9001;
-            label = config.pi5.nvme.partitionLabel;
-            content = {
-              type = "btrfs";
-              extraArgs = [ "-f" ];
-              subvolumes = lib.mapAttrs (_name: subvolume) config.pi5.nvme.subvolumes;
-            };
+        boot = {
+          type = "8300";
+          size = cfg.bootSize;
+          priority = 200;
+          label = cfg.bootLabel;
+          # GPT attribute bit 2: Legacy BIOS Bootable. U-Boot's extlinux
+          # bootflow expects a bootable partition.
+          attributes = [ 2 ];
+          content = {
+            type = "filesystem";
+            format = "ext4";
+            mountpoint = "/boot";
+            extraArgs = [
+              "-L"
+              cfg.bootLabel
+            ];
+            mountOptions = [ "noatime" ];
           };
         };
       };
