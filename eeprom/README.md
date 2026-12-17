@@ -33,8 +33,8 @@ bring-up and are available as `settings` keys:
 
 `pi5.eeprom.package` also selects the bootloader version, because
 `rpi-eeprom-config --apply` merges the settings into the newest image in the
-package. The flake backports the `-2712` release because the main nixpkgs pin
-still ships `-2711`, which has no Pi 5 images.
+package. The default is nixpkgs' `raspberrypi-eeprom`; the 26.11 pin ships the
+`-2712` release, which includes the Pi 5 bootloader images.
 
 ## Manual escape hatch
 
@@ -53,7 +53,7 @@ sudo rpi-eeprom-config --apply /tmp/boot.conf
 
 `pi5.eeprom.enable = true` puts `rpi-eeprom-config` on the system path (run it
 with no arguments to print the running configuration). When the module is
-disabled, build the flake's backported package and run the apply from it:
+disabled, build the flake's package and run the apply from it:
 
 ```bash
 nix build .#packages.aarch64-linux.raspberrypi-eeprom

@@ -812,9 +812,10 @@ strings result/u-boot.bin | grep -E '^boot_targets=|preboot=|U-Boot 2026'
 ### Verification status
 
 - The previous revision passed `nix flake check` on an Apple Silicon macOS host
-  (eval-all, formatting, shellcheck, and the assertion cases). Its
-  `checks.aarch64-linux.uboot-nvme` also built and passed on aarch64 Linux.
-  The updated U-Boot derivation and check still need to be built.
+  (eval-all, formatting, shellcheck, and the assertion cases). The current
+  three-patch U-Boot derivation and its check also build and pass on aarch64
+  Linux (`checks.aarch64-linux.uboot-nvme`); that derivation itself has not
+  been booted on hardware.
 - The bootstrap image built from these modules completed through an
   aarch64-linux builder: a 4.26 GiB raw image, 1.41 GiB compressed. The FAT
   partition contains the Pi 5 DTBs, `u-boot.bin`, and a `config.txt` with
