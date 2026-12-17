@@ -108,7 +108,7 @@
               self.nixosModules.storage
               self.nixosModules.impermanence
               self.nixosModules.timesync
-              ./modules/require-boot-medium.nix
+              ./modules/other/require-boot-medium.nix
             ];
           };
 
@@ -118,7 +118,7 @@
           {
             imports = [
               disko.nixosModules.disko
-              ./modules/boot/sd.nix
+              ./modules/storage/boot/sd.nix
             ];
           };
 
@@ -129,7 +129,7 @@
           {
             imports = [
               disko.nixosModules.disko
-              ./modules/boot/nvme.nix
+              ./modules/storage/boot/nvme.nix
             ];
             pi5.nvmeBoot.ubootPackage = nixpkgs.lib.mkDefault ubootNvme;
           };
@@ -139,8 +139,8 @@
           {
             imports = [
               nixos-hardware.nixosModules.raspberry-pi-5
-              ./modules/raspberry-pi-5.nix
-              ./modules/eeprom.nix
+              ./modules/hardware/raspberry-pi-5.nix
+              ./modules/hardware/eeprom.nix
             ];
           };
 
@@ -149,7 +149,7 @@
           {
             imports = [
               disko.nixosModules.disko
-              ./modules/storage.nix
+              ./modules/storage/storage.nix
             ];
           };
 
@@ -158,7 +158,7 @@
           {
             imports = [
               impermanence.nixosModules.impermanence
-              ./modules/impermanence.nix
+              ./modules/storage/impermanence.nix
             ];
           };
 
@@ -167,7 +167,7 @@
         timesync =
           { ... }:
           {
-            imports = [ ./modules/timesync.nix ];
+            imports = [ ./modules/other/timesync.nix ];
             pi5.timesync.enable = nixpkgs.lib.mkDefault true;
           };
 
@@ -179,7 +179,7 @@
           {
             imports = [
               self.nixosModules.hardware
-              ./modules/installer.nix
+              ./modules/other/installer.nix
             ];
           };
       };
@@ -495,7 +495,7 @@
               }
               ''
                 cd "$src"
-                shellcheck modules/*.sh
+                shellcheck modules/storage/*.sh modules/hardware/*.sh
                 touch $out
               '';
 

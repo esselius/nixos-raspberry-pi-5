@@ -1,6 +1,6 @@
 # Raspberry Pi 5 EEPROM configuration for NVMe-first boot
 
-The EEPROM settings are declarative: `pi5.eeprom` (`modules/eeprom.nix`) renders
+The EEPROM settings are declarative: `pi5.eeprom` (`modules/hardware/eeprom.nix`) renders
 them and a oneshot applies them when they drift from the running bootloader.
 Set them on the host *and* on the installer image, because the installer is the
 only system that runs before the NVMe can boot:

@@ -47,18 +47,18 @@ btrfs, and the tmpfs root by a btrfs subvolume reset).
 
 | Path | What it is |
 |------|------------|
-| `modules/require-boot-medium.nix` | The assertion that the stack you imported picked a boot medium. |
-| `modules/boot/sd.nix` | disko description of the SD card's existing firmware and `/boot` partitions. |
-| `modules/boot/nvme.nix` | The three-partition NVMe-only layout and the patched U-Boot. |
-| `modules/storage.nix` | btrfs subvolumes, mount options, fstrim, auto-scrub. |
-| `modules/impermanence.nix` | What persists, the per-boot root reset, optional snapper. |
-| `modules/installer.nix` | Turns a configuration into the throwaway bootstrap SD image. |
-| `modules/raspberry-pi-5.nix` | The two fixes the `nixos-hardware` Pi 5 profile still needs. |
-| `modules/eeprom.nix` | Declarative bootloader EEPROM settings (`pi5.eeprom`) and the service that applies them. |
-| `modules/eeprom-apply.sh` | Compares the declared keys with the running EEPROM; applies only on drift. |
-| `modules/timesync.nix` | systemd-timesyncd, plus the clock file that survives the root reset on a board without an RTC. |
-| `modules/lib/labels.nix` | Partition labels and SD geometry shared by the image and the hosts. |
-| `modules/root-wipe.sh` | The initrd script that resets `@root`. |
+| `modules/other/require-boot-medium.nix` | The assertion that the stack you imported picked a boot medium. |
+| `modules/storage/boot/sd.nix` | disko description of the SD card's existing firmware and `/boot` partitions. |
+| `modules/storage/boot/nvme.nix` | The three-partition NVMe-only layout and the patched U-Boot. |
+| `modules/storage/storage.nix` | btrfs subvolumes, mount options, fstrim, auto-scrub. |
+| `modules/storage/impermanence.nix` | What persists, the per-boot root reset, optional snapper. |
+| `modules/other/installer.nix` | Turns a configuration into the throwaway bootstrap SD image. |
+| `modules/hardware/raspberry-pi-5.nix` | The two fixes the `nixos-hardware` Pi 5 profile still needs. |
+| `modules/hardware/eeprom.nix` | Declarative bootloader EEPROM settings (`pi5.eeprom`) and the service that applies them. |
+| `modules/hardware/eeprom-apply.sh` | Compares the declared keys with the running EEPROM; applies only on drift. |
+| `modules/other/timesync.nix` | systemd-timesyncd, plus the clock file that survives the root reset on a board without an RTC. |
+| `modules/storage/lib/labels.nix` | Partition labels and SD geometry shared by the image and the hosts. |
+| `modules/storage/root-wipe.sh` | The initrd script that resets `@root`. |
 | `pkgs/uboot-nvme/` | Patched U-Boot 2026.10 and the provenance of every patch. |
 | `eeprom/` | EEPROM caveats and the manual escape hatch. |
 | `flake.nix` | The public surface: modules, `mkPi5Installer`, the patched U-Boot package. |
@@ -488,7 +488,7 @@ U-Boot is at least 2026.10, that `pi5.sdBoot` is not imported, and that the
 firmware path is `/boot/firmware`.
 
 The flake's `nixosModules.boot-nvme` wrapper sets `ubootPackage` to
-`packages.aarch64-linux.uboot-nvme`; direct importers of `modules/boot/nvme.nix`
+`packages.aarch64-linux.uboot-nvme`; direct importers of `modules/storage/boot/nvme.nix`
 must set it themselves. The package is built from the `nixpkgs-uboot` input and
 the patches in `pkgs/uboot-nvme/`.
 
@@ -681,7 +681,7 @@ out of disko's destroy stage as well.
 
 ### EEPROM mechanics
 
-`systemd.services.pi5-eeprom` runs `modules/eeprom-apply.sh` once per boot and
+`systemd.services.pi5-eeprom` runs `modules/hardware/eeprom-apply.sh` once per boot and
 again when the rendered config changes. The details that keep it safe:
 
 1. **Compare before flashing.** The script reads the running configuration with
@@ -829,7 +829,7 @@ strings result/u-boot.bin | grep -E '^boot_targets=|preboot=|U-Boot 2026'
   strings include `preboot=pci enum; usb start; nvme scan;` and
   `boot_targets=mmc usb nvme pxe dhcp`.
 - The EEPROM config is rendered and checked at evaluation time
-  (`checks.aarch64-linux.eeprom`), and `modules/eeprom-apply.sh` is
+  (`checks.aarch64-linux.eeprom`), and `modules/hardware/eeprom-apply.sh` is
   shellchecked. The flashrom path has **not** been run on hardware from this
   module; the 2026-10-30 bring-up applied the same settings by hand.
 - The SD-boot design and the individual mechanics were verified on real hardware

@@ -18,11 +18,22 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
   path. Snapper stays opt-in.
 - The flake wrappers, not the module files, import `nixos-hardware`, `disko`,
   and `impermanence`, so consumers never pass `inputs` through `specialArgs`.
-- `modules/lib/labels.nix` is the only definition of the partition labels and SD
+- `modules/storage/lib/labels.nix` is the only definition of the partition labels and SD
   geometry; every module reads it.
-- `hardware` also owns `pi5.eeprom` (`modules/eeprom.nix`). The installer imports
+- `hardware` also owns `pi5.eeprom` (`modules/hardware/eeprom.nix`). The installer imports
   `hardware`, so the same options reach the image that runs before the NVMe can
   boot.
+- `modules/` is split three ways. `modules/hardware/` holds board-owned
+  modules: the Pi 5 profile fixes (`raspberry-pi-5.nix`) and the EEPROM
+  (`eeprom.nix` + `eeprom-apply.sh`, one pair). `modules/storage/` holds the
+  disk/boot side: the btrfs layout (`storage.nix`), impermanence + the
+  root-wipe script (one pair), the disko boot descriptions (`boot/`), and the
+  shared `lib/labels.nix`. `modules/other/` holds the rest: `timesync.nix`,
+  `installer.nix` (which imports `../storage/lib/labels.nix` for the SD image
+  geometry), and `require-boot-medium.nix`. Each module keeps its script or
+  `lib/` sibling next to it; sibling-relative imports (`./eeprom-apply.sh`,
+  `./root-wipe.sh`, `../lib/labels.nix`) are what let whole modules move
+  without path churn.
 - `pkgs/uboot-nvme/` holds the U-Boot derivation, its patches, and their
   provenance in one place.
 
@@ -57,7 +68,7 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
   scratch until NTP answers. NixOS already defaults `services.timesyncd.enable`
   to true outside containers; the module sets it explicitly so the intent does
   not depend on that default.
-- **The EEPROM apply stays compare-then-apply.** `modules/eeprom-apply.sh` reads
+- **The EEPROM apply stays compare-then-apply.** `modules/hardware/eeprom-apply.sh` reads
   the running configuration and skips when every declared key already matches.
   On BCM2712 `rpi-eeprom-config --apply` writes the SPI EEPROM immediately via
   flashrom, so an unconditional apply would flash on every boot. Keep the
@@ -74,7 +85,7 @@ build (`nix build .#images.<name>`), flash (`zstd -dc | dd`), and install
 ## Keep in sync
 
 - `eeprom/README.md`, the README's "`pi5.eeprom`" and "EEPROM mechanics"
-  sections, and `modules/eeprom.nix`.
+  sections, and `modules/hardware/eeprom.nix`.
 - README "Hard-won details", the layouts, and the option tables with module
   changes.
 
@@ -88,7 +99,7 @@ nix flake check
 `nix flake check` covers evaluation of an installer configuration and the two
 stack configurations, the negative assertion cases (including "no boot medium"
 and "both boot media"), formatting, shellcheck (including
-`modules/root-wipe.sh`). It does not build the aarch64-linux SD image or the
+`modules/storage/root-wipe.sh`). It does not build the aarch64-linux SD image or the
 NVMe-only system; use an aarch64-linux builder:
 
 ```bash

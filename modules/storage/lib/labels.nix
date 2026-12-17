@@ -4,8 +4,9 @@
 # This is a plain attribute set, not a NixOS module. It exists so the partition
 # labels and the SD geometry are stated once instead of being restated as
 # defaults in four modules and as prose in the README. Import it as
-# `import ./lib/labels.nix` from `modules/`, or `import ../lib/labels.nix` from
-# `modules/boot/`.
+# `import ./lib/labels.nix` from `modules/storage/`, or `import ../lib/labels.nix` from
+# `modules/storage/boot/`. Consumers outside `storage/` import it as
+# `../storage/lib/labels.nix` (the installer does).
 {
   # FAT firmware partition. The installer image, the SD card, and the NVMe-only
   # layout all use this label and this geometry. They are never mounted in the

@@ -7,7 +7,7 @@
 }:
 let
   cfg = config.pi5.installer;
-  labels = import ./lib/labels.nix;
+  labels = import ../storage/lib/labels.nix;
 in
 {
   imports = [

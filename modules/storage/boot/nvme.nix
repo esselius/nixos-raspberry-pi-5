@@ -22,7 +22,7 @@ in
 
         The flake's `nixosModules.nvme-boot` wrapper sets this to the patched
         build from the `nixpkgs-uboot` input. Set it explicitly when importing
-        `modules/boot/nvme.nix` directly.
+        `modules/storage/boot/nvme.nix` directly.
       '';
     };
 

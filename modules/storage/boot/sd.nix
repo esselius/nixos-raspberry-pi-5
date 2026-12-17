@@ -115,7 +115,7 @@ in
               name = "firmware";
               fs-type = "fat32";
               # Match the stock sd-image layout: an 8 MiB gap, then the
-              # firmware partition. Both numbers come from modules/lib/labels.nix.
+              # firmware partition. Both numbers come from modules/storage/lib/labels.nix.
               start = labels.firmwareStart;
               end = labels.firmwareEnd;
               content = {
